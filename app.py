@@ -30,46 +30,13 @@ with st.sidebar:
         "- Вращающиеся связи ≤ 10"
     )
 
-tab1, tab2 = st.tabs(["🔍 Поиск известного лекарства", "🧪 Проверка новой молекулы (SMILES)"])
-
-mol = None
-mol_title = ""
-
-with tab1:
-    drug_name = st.text_input("Введите название препарата на английском:", value="Vancomycin", key="drug_search")
-    st.caption("Попробуйте сравнить: **Aspirin** (идеальная таблетка), **Vancomycin** (слишком большой, только уколы), **Amoxicillin** (антибиотик), **Ciclosporin** (исключение из правил).")
-    if drug_name:
-        with st.spinner("Загружаю структуру из международной базы PubChem..."):
-            try:
-                compounds = pcp.get_compounds(drug_name, 'name')
-                if compounds:
-                    smiles = compounds[0].isomeric_smiles
-                    mol = Chem.MolFromSmiles(smiles)
-                    mol_title = drug_name
-                else:
-                    st.error("❌ Препарат не найден. Проверьте написание на английском.")
-            except Exception:
-                st.error("⚠️ Ошибка соединения с базой PubChem. Проверьте интернет.")
-
-with tab2:
-    custom_smiles = st.text_input(
-        "Вставьте химический код SMILES (для новых, еще не синтезированных молекул):",
-        value="CC(=O)OC1=CC=CC=C1C(=O)O",
-        key="smiles_input"
-    )
-    if custom_smiles:
-        mol = Chem.MolFromSmiles(custom_smiles)
-        mol_title = "Исследуемый кандидат"
-        if not mol:
-            st.error("❌ Некорректная запись SMILES.")
-
-st.divider()
-
-if mol:
+# Функция для отрисовки результатов (чтобы обе вкладки работали одинаково красиво)
+def show_molecule_analysis(mol, title):
+    st.divider()
     col1, col2 = st.columns([1, 1.4])
 
     with col1:
-        st.subheader(f"Структура: {mol_title}")
+        st.subheader(f"Структура: {title}")
         img = Draw.MolToImage(mol, size=(360, 360))
         st.image(img, caption="2D-модель молекулы (сгенерировано в RDKit)")
 
@@ -138,3 +105,37 @@ if mol:
                 "либо упаковывать в специальные **липосомы / наночастицы**, либо химически модифицировать структуру."
             )
 
+tab1, tab2 = st.tabs(["🔍 Поиск известного лекарства", "🧪 Проверка новой молекулы (SMILES)"])
+
+with tab1:
+    drug_name = st.text_input("Введите название препарата на английском и нажмите Enter:", value="Vancomycin", key="drug_search")
+    st.caption("Примеры: **Aspirin**, **Ibuprofen**, **Paracetamol**, **Amoxicillin**, **Atorvastatin**, **Vancomycin**, **Insulin** (по SMILES).")
+    
+    if drug_name:
+        with st.spinner(f"Ищу «{drug_name}» в международной базе PubChem..."):
+            try:
+                compounds = pcp.get_compounds(drug_name.strip(), 'name')
+                if compounds:
+                    smiles = compounds[0].isomeric_smiles
+                    mol_found = Chem.MolFromSmiles(smiles)
+                    if mol_found:
+                        show_molecule_analysis(mol_found, drug_name.strip())
+                    else:
+                        st.error("❌ Не удалось построить структуру для этой молекулы.")
+                else:
+                    st.error(f"❌ Препарат «{drug_name}» не найден. Проверьте правильность написания на английском.")
+            except Exception:
+                st.error("⚠️ Ошибка соединения с базой PubChem. Попробуйте нажать Enter еще раз.")
+
+with tab2:
+    custom_smiles = st.text_input(
+        "Вставьте химический код SMILES (для новых, еще не синтезированных молекул):",
+        value="CC(=O)OC1=CC=CC=C1C(=O)O",
+        key="smiles_input"
+    )
+    if custom_smiles:
+        mol_custom = Chem.MolFromSmiles(custom_smiles.strip())
+        if mol_custom:
+            show_molecule_analysis(mol_custom, "Исследуемый кандидат (SMILES)")
+        else:
+            st.error("❌ Некорректная запись SMILES.")
