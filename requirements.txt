@@ -2,3 +2,5 @@ streamlit
 rdkit
 pubchempy
 pillow
+matplotlib
+plotly
