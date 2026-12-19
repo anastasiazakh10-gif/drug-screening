@@ -4,3 +4,4 @@ pubchempy
 pillow
 matplotlib
 plotly
+numpy<2
